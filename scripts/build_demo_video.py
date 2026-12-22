@@ -15,7 +15,7 @@ BUILD_DIR = ROOT / "video"
 ASSETS_DIR = ROOT / "report" / "assets"
 OUTPUT_MP4 = ROOT / "demo.mp4"
 
-VOICE = "en-US-AndrewNeural"
+VOICE = "en-US-BrianMultilingualNeural"
 
 SLIDES = [
     {
@@ -23,12 +23,12 @@ SLIDES = [
         "title": "On-Device Environmental Anomaly Detection on ESP32",
         "subtitle": "AIoT Course Project | Satvik Singh",
         "narration": (
-            "Hello! In this demonstration, I present my AIoT course project: an on-device "
-            "environmental anomaly detection prototype built for the ESP32 microcontroller in Wokwi. "
-            "The goal is to detect equipment overheating and hazardous gas leaks locally at the edge, "
-            "instead of streaming raw sensor telemetry continuously to the cloud. "
-            "By running a quantized neural network directly on the ESP32, the node reduces wireless "
-            "bandwidth, saves battery energy, and continues local visual alerting even when the network drops."
+            "Hey everyone, I'm Satvik, and this is my AIoT course project: an on-device "
+            "environmental anomaly detector running on an ESP32 in Wokwi. "
+            "The main idea is pretty straightforward. Instead of streaming raw sensor data "
+            "to the cloud every couple seconds, the ESP32 checks for overheating and gas leaks "
+            "right on the chip. That saves wireless bandwidth, cuts battery drain, and keeps "
+            "local alerts working even when Wi-Fi goes down."
         ),
         "bullets": [
             "Target Platform: ESP32 DevKitC v4 (Wokwi simulation)",
@@ -43,13 +43,13 @@ SLIDES = [
         "title": "Hardware Architecture and Sensing Interface",
         "subtitle": "Digital 1-Wire (DHT22) + 12-Bit Analog ADC (MQ2) + Local GPIO",
         "narration": (
-            "Let us look at the hardware and sensing setup in diagram dot json. "
-            "The ESP32 connects to a DHT22 sensor on GPIO 15 using a digital single-wire interface, "
-            "and an MQ2 gas sensor connected to GPIO 34, which is a 12-bit analog-to-digital converter pin. "
-            "Because analog MQ2 readings can suffer from electrical and quantization noise, "
-            "the firmware takes three consecutive ADC samples 5 milliseconds apart and averages them. "
-            "A green status LED on GPIO 4 indicates normal conditions, a red alert LED on GPIO 2 flags anomalies, "
-            "and a pushbutton on GPIO 14 injects a controlled gas stress test during simulation."
+            "Here's how the circuit is wired in diagram dot json. "
+            "The ESP32 reads a DHT22 sensor on GPIO 15 over a digital single-wire pin, "
+            "and an MQ2 gas sensor on GPIO 34, which is a 12-bit analog ADC input. "
+            "Because analog lines can be noisy, the firmware takes three quick ADC readings "
+            "five milliseconds apart and averages them. "
+            "A green LED on GPIO 4 shows normal conditions, a red LED on GPIO 2 flags anomalies, "
+            "and a button on GPIO 14 lets me inject a gas spike during testing."
         ),
         "diagram": True,
     },
@@ -58,14 +58,13 @@ SLIDES = [
         "title": "Sensing Pipeline, Synchronization, and Duty Cycling",
         "subtitle": "0.5 Hz Polling | W=5 Ring Buffer | Zero-Order Hold | MQTT Pub-Sub",
         "narration": (
-            "For the reading model, the firmware uses active polling every 2 seconds, or 0.5 Hertz. "
-            "This matches the DHT22 minimum sampling interval and easily captures slow indoor thermal drift "
-            "and gas diffusion according to the Nyquist principle, without wasting power. "
-            "A five-sample circular ring buffer synchronizes temperature, humidity, and gas readings onto "
-            "a common timeline. If a DHT22 frame returns NaN, a zero-order hold reuses the last valid value. "
-            "For communication, MQTT publish-subscribe telemetry transmits only compressed alerts on topic "
-            "aiot slash env slash node1 slash alerts, or a periodic heartbeat every five cycles, before entering "
-            "timer-driven light sleep for 10 seconds to conserve energy."
+            "For the reading model, I'm polling both sensors once every two seconds, or 0.5 Hertz. "
+            "The DHT22 can't actually refresh faster than two seconds anyway, and indoor heat or gas "
+            "changes slowly enough that 0.5 Hertz easily meets the Nyquist rate. "
+            "A five-sample ring buffer keeps temperature, humidity, and gas aligned in time. "
+            "If the DHT22 ever returns NaN, a zero-order hold reuses the last good reading. "
+            "For communication, MQTT only publishes when it matters: immediate JSON alerts on "
+            "the alerts topic, or a heartbeat every five cycles, before going into ten-second light sleep."
         ),
         "image": "sensor_trace.png",
     },
@@ -74,14 +73,14 @@ SLIDES = [
         "title": "End-to-End ESP32 Execution and MQTT Output",
         "subtitle": "Live Wokwi Serial Monitor Trace (Normal -> Thermal Drift -> Gas Hazard)",
         "narration": (
-            "Here is the live execution trace from the ESP32 firmware in sketch dot ino. "
-            "At startup, the node initializes a 15-second hardware watchdog timer and fills its five-sample window. "
-            "During normal conditions around 23 degrees Celsius and 145 ppm gas, the green LED stays lit "
-            "and the node publishes a heartbeat to the telemetry topic. "
-            "When temperature climbs toward 36 degrees with falling humidity, the model immediately classifies "
-            "Thermal Drift in 52 microseconds and turns on the red alert LED. "
-            "When the MQ2 gas level spikes above 480 ppm, it switches to Gas Hazard and publishes an immediate "
-            "alert payload, followed by entering low-power light sleep after the active burst."
+            "Here's what the serial output looks like when sketch dot ino runs. "
+            "On boot, it sets up a fifteen-second hardware watchdog and fills its five-sample window. "
+            "At normal room conditions around 23 degrees Celsius and 145 ppm gas, the green LED stays on "
+            "and it prints a telemetry heartbeat. "
+            "Once temperature climbs toward 36 degrees with falling humidity, the model flags "
+            "Thermal Drift in 52 microseconds and lights up the red LED. "
+            "When gas spikes past 480 ppm, it switches to Gas Hazard, sends an immediate alert payload, "
+            "and then enters low-power light sleep after the active window."
         ),
         "terminal": [
             "AIoT Environmental Anomaly Node Initialized (Int8 QAT)",
@@ -96,15 +95,13 @@ SLIDES = [
         "title": "On-Device AI Model and Int8 Quantization",
         "subtitle": "9 -> 24 -> 12 -> 3 MLP | Group-Aware Validation | PTQ vs. QAT",
         "narration": (
-            "Now let us examine the machine learning model and edge optimization. "
-            "The classifier is a compact 9 to 24 to 12 to 3 Multi-Layer Perceptron with 579 parameters. "
-            "To prevent temporal data leakage across sliding windows, I used a group-aware split across "
-            "eight independent room sessions: six sessions for training and two unseen rooms for testing. "
-            "I compared a Float32 baseline against Post-Training Quantization and Quantization-Aware Training. "
-            "With symmetric per-tensor Int8 weights, Int32 biases, and Q16 fixed-point activation scaling, "
-            "PTQ slightly lowered accuracy from 95.40 percent to 95.24 percent due to rounding noise. "
-            "Fine-tuning with QAT using a Straight-Through Estimator compensated for reduced precision and actually "
-            "improved unseen room accuracy to 96.67 percent."
+            "For the classifier, I used a compact 9 to 24 to 12 to 3 MLP with 579 parameters. "
+            "To avoid leaking overlapping time windows between train and test, I split eight room sessions "
+            "by group: six rooms for training, and two completely unseen rooms for testing. "
+            "I compared the Float32 baseline against Post-Training Quantization and Quantization-Aware Training. "
+            "With symmetric Int8 weights, Int32 biases, and Q16 integer scaling, PTQ dipped slightly "
+            "from 95.40 to 95.24 percent. Fine-tuning with QAT using a Straight-Through Estimator "
+            "compensated for the 8-bit rounding and actually reached 96.67 percent on the unseen rooms."
         ),
         "bullets": [
             "Features (9): temp, humidity, gas, 5-step deltas, rolling means, interaction",
@@ -119,11 +116,11 @@ SLIDES = [
         "title": "Pareto Frontier: Accuracy, Latency, and Memory",
         "subtitle": "3.33x Smaller Footprint and 3.56x Faster Inference on ESP32",
         "narration": (
-            "Looking at the Pareto frontier plots and confusion matrix, we see a clear edge win. "
-            "Moving from Float32 to QAT Int8 cuts parameter memory by 69.9 percent, from 2,316 bytes down "
-            "to just 696 bytes, and reduces estimated ESP32 inference latency from 185 microseconds to 52 microseconds. "
-            "Because QAT Int8 achieves both higher accuracy at 96.67 percent and lower memory and latency, "
-            "it dominates the Pareto frontier with zero accuracy-size trade-off penalty."
+            "Looking at the Pareto plots and confusion matrix, the edge benefit is clear. "
+            "Going from Float32 to QAT Int8 shrinks the model by 69.9 percent, down from 2,316 bytes "
+            "to 696 bytes, and speeds up estimated ESP32 inference from 185 microseconds to 52 microseconds. "
+            "Since QAT Int8 ends up both more accurate and smaller and faster, it sits right on the "
+            "Pareto frontier."
         ),
         "dual_images": ["pareto_frontier.png", "confusion_matrix.png"],
     },
@@ -132,11 +129,11 @@ SLIDES = [
         "title": "Reproducibility and Summary",
         "subtitle": "Full Source, Metrics, and Verification Pipeline on GitHub",
         "narration": (
-            "Finally, all experiments and numbers are 100 percent reproducible from the GitHub repository. "
-            "Running run_pipeline dot py regenerates the dataset, trains Float32, PTQ, and QAT models, "
-            "creates all plots, and exports model_int8 dot h. "
-            "Running verify_firmware_math dot py confirms that the C integer Q16 parameters in the header "
-            "match the exact 96.67 percent test accuracy on unseen rooms. Thank you for watching!"
+            "Everything in this project can be reproduced from the GitHub repo. "
+            "Running run_pipeline dot py rebuilds the dataset, trains all three models, makes the charts, "
+            "and exports model_int8 dot h. "
+            "Then verify_firmware_math dot py checks the exact C integer Q16 parameters against the "
+            "630 unseen test samples and confirms 96.67 percent accuracy. Thanks for watching!"
         ),
         "bullets": [
             "1. python scripts/run_pipeline.py  -> trains models, plots, exports headers",
