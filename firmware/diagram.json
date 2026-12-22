@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "author": "Satvik Singh",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": -110,
+      "left": 180,
+      "attrs": {
+        "temperature": "23.5",
+        "humidity": "46.0"
+      }
+    },
+    {
+      "type": "wokwi-gas-sensor",
+      "id": "mq2",
+      "top": 120,
+      "left": 210,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_alert",
+      "top": -40,
+      "left": -120,
+      "attrs": { "color": "red" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_alert",
+      "top": 20,
+      "left": -120,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_ok",
+      "top": 70,
+      "left": -120,
+      "attrs": { "color": "green" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_ok",
+      "top": 130,
+      "left": -120,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_mode",
+      "top": 200,
+      "left": -120,
+      "attrs": { "color": "blue" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "dht1:VCC", "esp:3V3", "red", [] ],
+    [ "dht1:GND", "esp:GND.1", "black", [] ],
+    [ "dht1:SDA", "esp:15", "green", [] ],
+    [ "mq2:VCC", "esp:5V", "red", [] ],
+    [ "mq2:GND", "esp:GND.2", "black", [] ],
+    [ "mq2:AOUT", "esp:34", "orange", [] ],
+    [ "esp:2", "r_alert:1", "red", [] ],
+    [ "r_alert:2", "led_alert:A", "red", [] ],
+    [ "led_alert:C", "esp:GND.1", "black", [] ],
+    [ "esp:4", "r_ok:1", "green", [] ],
+    [ "r_ok:2", "led_ok:A", "green", [] ],
+    [ "led_ok:C", "esp:GND.1", "black", [] ],
+    [ "btn_mode:1.l", "esp:14", "blue", [] ],
+    [ "btn_mode:2.l", "esp:GND.1", "black", [] ]
+  ],
+  "dependencies": {}
+}

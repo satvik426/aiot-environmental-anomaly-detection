@@ -1,0 +1,28 @@
+{
+  "train_samples": 1890,
+  "test_samples": 630,
+  "param_count": 579,
+  "models": {
+    "Float32 Baseline": {
+      "accuracy": 0.954,
+      "macro_f1": 0.9372,
+      "weight_bytes": 2316,
+      "esp32_latency_us": 185.0,
+      "host_1k_ms": 0.02
+    },
+    "PTQ Int8": {
+      "accuracy": 0.9524,
+      "macro_f1": 0.9348,
+      "weight_bytes": 696,
+      "esp32_latency_us": 52.0,
+      "host_1k_ms": 0.02
+    },
+    "QAT Int8": {
+      "accuracy": 0.9667,
+      "macro_f1": 0.9552,
+      "weight_bytes": 696,
+      "esp32_latency_us": 52.0,
+      "host_1k_ms": 0.02
+    }
+  }
+}
