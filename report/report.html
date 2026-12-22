@@ -6,7 +6,19 @@
   <style>
     @page {
       size: A4;
-      margin: 15mm 16mm 16mm 16mm;
+      margin: 15mm 16mm 18mm 16mm;
+      @bottom-left {
+        content: "Satvik Singh  |  Developing the AIoT (2026 - 2027)";
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 7.5pt;
+        color: #64748b;
+      }
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 7.5pt;
+        color: #64748b;
+      }
     }
     * {
       box-sizing: border-box;
@@ -258,7 +270,11 @@
 
   <h3>3.3 How My Thinking About AIoT Changed</h3>
   <p>
-    Before this course, I treated hardware and ML as separate steps: read sensors first, run a model somewhere else later. Building this prototype showed me how tightly coupled they really are. Your sampling rate dictates your window width, your ADC averaging affects feature variance, and fixed-point scaling decides whether your neural network even fits in SRAM. Good AIoT design means tuning the sensing loop and the model together.
+    Before this course, I treated hardware and ML as separate jobs: collect readings first, then worry about a model on a laptop later. Building this prototype end to end broke that habit. Sampling rate shapes the window width, ADC averaging shifts feature noise, and integer scaling decides whether the network even fits in tight memory. Reliable AIoT engineering means designing the sensing loop and the quantized model together.
+  </p>
+
+  <p>
+    One practical lesson from debugging the firmware was how easily small assumptions break on a microcontroller. Leaving a single floating-point multiply inside an otherwise integer path adds unnecessary cycles, and forgetting a fallback for occasional sensor dropouts breaks an entire sliding window. Tightening up both the data pipeline and the math forced me to think carefully about what actually runs on the chip.
   </p>
 
   <!-- PAGE 5 -->
@@ -274,7 +290,9 @@
   </ul>
 
   <div class="note-box">
-    <strong>Verified Parity:</strong> Running <code>python scripts/verify_firmware_math.py</code> confirmed <code>0.9667</code> accuracy on the 630 unseen test samples using the exported <code>Q16</code> integer header.
+    <strong>Verified Parity:</strong> Running <code>python scripts/verify_firmware_math.py</code> confirmed <code>0.9667</code> accuracy on the 630 unseen test samples using the exported <code>Q16</code> integer header.<br />
+    <strong>Code Repository:</strong> <code>https://github.com/satvik426/aiot-environmental-anomaly-detection</code><br />
+    <strong>Demo Video:</strong> <code>https://youtu.be/ia78PasMM5k</code>
   </div>
 
   <h2>5. AI Tools Disclosure</h2>
