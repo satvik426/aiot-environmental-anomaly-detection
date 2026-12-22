@@ -12,9 +12,9 @@
       box-sizing: border-box;
     }
     body {
-      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
-      font-size: 9.7pt;
-      line-height: 1.44;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 9.8pt;
+      line-height: 1.46;
       color: #1f2937;
       margin: 0;
       padding: 0;
@@ -27,34 +27,37 @@
       border-bottom: 2px solid #1e3a8a;
       padding-bottom: 8px;
       margin-bottom: 12px;
+      font-family: "Segoe UI", Arial, sans-serif;
     }
     h1 {
-      font-size: 16pt;
+      font-size: 15.5pt;
       color: #0f172a;
       margin: 0 0 4px 0;
     }
     .meta {
-      font-size: 9pt;
+      font-size: 8.8pt;
       color: #475569;
     }
     h2 {
-      font-size: 12pt;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 11.8pt;
       color: #1e3a8a;
       border-bottom: 1px solid #cbd5e1;
       padding-bottom: 3px;
       margin: 12px 0 6px 0;
     }
     h3 {
-      font-size: 10.3pt;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 10.2pt;
       color: #0f172a;
       margin: 9px 0 4px 0;
     }
     p {
-      margin: 0 0 7px 0;
+      margin: 0 0 8px 0;
       text-align: justify;
     }
     ul {
-      margin: 3px 0 8px 18px;
+      margin: 3px 0 8px 20px;
       padding: 0;
     }
     li {
@@ -64,7 +67,8 @@
       width: 100%;
       border-collapse: collapse;
       margin: 8px 0 10px 0;
-      font-size: 8.9pt;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 8.7pt;
     }
     th, td {
       border: 1px solid #cbd5e1;
@@ -87,7 +91,8 @@
       border-radius: 4px;
     }
     .caption {
-      font-size: 8.3pt;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 8.2pt;
       color: #475569;
       margin-top: 3px;
       font-style: italic;
@@ -103,7 +108,7 @@
     .col-right {
       flex: 1;
     }
-    .callout {
+    .note-box {
       background: #f8fafc;
       border-left: 3px solid #2563eb;
       padding: 7px 10px;
@@ -112,7 +117,7 @@
     }
     code {
       font-family: Consolas, "Courier New", monospace;
-      font-size: 8.6pt;
+      font-size: 8.5pt;
       background: #f1f5f9;
       padding: 1px 3px;
       border-radius: 3px;
@@ -123,80 +128,64 @@
 
   <!-- PAGE 1 -->
   <div class="header-box">
-    <h1>On-Device Environmental Anomaly Detection Using Quantized Neural Networks on ESP32</h1>
+    <h1>Environmental Anomaly Detection on ESP32 Using Quantized Edge Neural Networks</h1>
     <div class="meta">
-      <strong>Author:</strong> Satvik Singh &nbsp;|&nbsp;
+      <strong>Student:</strong> Satvik Singh &nbsp;|&nbsp;
       <strong>Course:</strong> Developing the Artificial Intelligence of Things (2026 - 2027) &nbsp;|&nbsp;
-      <strong>Platform:</strong> ESP32 (Wokwi) + DHT22 + MQ2
+      <strong>Target:</strong> ESP32 (Wokwi), DHT22, MQ2
     </div>
   </div>
 
   <h2>1. Prototype</h2>
-  <h3>1.1 Project Objectives and Problem Addressed</h3>
+  <h3>1.1 Problem Statement and Goals</h3>
   <p>
-    Indoor utility rooms, server closets, and small laboratories require continuous monitoring to detect equipment overheating and hazardous gas or smoke leaks early. Streaming raw high-frequency telemetry to a remote cloud server consumes unnecessary wireless bandwidth, drains battery energy on wireless microcontroller nodes, and creates blind spots whenever network connectivity drops. This prototype addresses these challenges by performing multivariate environmental anomaly detection directly on an ESP32 microcontroller. The node classifies incoming sensor windows into three states: <em>Normal</em>, <em>Thermal Drift</em>, and <em>Gas Hazard</em>, transmitting compact MQTT alerts only when an anomaly occurs or during periodic health heartbeats.
+    Small server closets, utility rooms, and storage labs often lack dedicated industrial safety monitoring. When ventilation fails or an electrical fault starts producing smoke, problems can escalate quickly before anyone notices. A simple IoT sensor node that streams raw temperature, humidity, and gas readings to the cloud every second works in theory, but it wastes wireless bandwidth, drains battery life, and stops working if Wi-Fi drops. My goal in this project was to move the intelligence onto the microcontroller itself. I built an ESP32 prototype in Wokwi that reads temperature, humidity, and gas levels locally, runs a compact quantized neural network on the chip, lights up local status LEDs immediately, and only sends compact MQTT JSON alerts when something actually looks wrong.
   </p>
 
-  <h3>1.2 Evaluation Within the Course Context</h3>
+  <h3>1.2 Evaluating the Prototype (Chapter 1.6)</h3>
   <p>
-    Following the prototype evaluation principles from Chapter 1.6, design goals were framed as falsifiable engineering hypotheses rather than informal assumptions:
+    Instead of just checking whether the code compiled and printed numbers, I tried to test the prototype using the falsifiable evaluation ideas from Chapter 1.6. First, for data integrity, I wanted to verify that averaging three ADC readings on the gas pin and holding the last good DHT22 reading on a failed read prevents single-sample noise from causing false alarms. Second, for cyber-physical resilience and resource limits, I wanted to measure whether quantizing the classifier from 32-bit floats to 8-bit integers could shrink the parameter footprint and cut inference latency without hurting accuracy on rooms the model had never seen before. Third, I added a 15-second hardware watchdog timer so the firmware would recover automatically if a sensor read ever stalled.
   </p>
-  <ul>
-    <li><strong>Data Integrity Hypothesis:</strong> Averaging three consecutive 12-bit ADC samples on the MQ2 channel and applying a zero-order hold fallback on dropped DHT22 reads prevents spurious single-sample spikes from triggering false alarms.</li>
-    <li><strong>Deployment Viability Hypothesis:</strong> Converting a floating-point classifier into pure <code>int8</code> fixed-point weights with Quantization-Aware Training (QAT) reduces parameter memory by at least 65% and cuts microcontroller inference latency without losing test accuracy on unseen rooms.</li>
-    <li><strong>Resilience Hypothesis:</strong> Adding a hardware watchdog timer (15 s timeout) and local alert LEDs ensures the node recovers from firmware stalls and continues local visual signaling even if wireless communication is unavailable.</li>
-  </ul>
 
-  <h3>1.3 Iterative Development Process and Design Decisions</h3>
+  <h3>1.3 How the Design Evolved</h3>
   <p>
-    The prototype evolved across three distinct iterations:
+    Getting to the final design took three main iterations, and two earlier ideas did not work out well:
   </p>
-  <ul>
-    <li><strong>Iteration 1 (Fixed Threshold Rules):</strong> Initial experiments used static thresholds (temperature above 32 C or gas above 350 ppm). Because baseline room temperatures vary between 20.5 C and 25.5 C and normal ventilation drifts slowly, static rules caused false positives in warmer rooms and missed early rising ramps. This approach was abandoned.</li>
-    <li><strong>Iteration 2 (Float32 1D-CNN):</strong> A multi-channel 1D convolutional model improved sequence classification but required over 18 KB of parameters and floating-point matrix operations, increasing latency and memory pressure on constrained microcontrollers.</li>
-    <li><strong>Iteration 3 (Compact MLP with QAT Int8):</strong> Switching to engineered 5-step temporal window features (9 inputs covering instantaneous values, window deltas, rolling means, and temperature-gas interaction) paired with a compact <code>9 -> 24 -> 12 -> 3</code> Multi-Layer Perceptron (579 total parameters) allowed exact integer execution in under 700 bytes of flash weights.</li>
-  </ul>
+  <p>
+    In my first attempt, I used simple hard-coded thresholds, such as flagging an alert whenever temperature crossed 32 C or gas crossed 350 ppm. That looked clean at first, but as soon as I tested rooms with slightly different baseline temperatures (between 20.5 C and 25.5 C), the static rules broke down. A warmer room triggered false alerts during normal operation, while slow heating ramps went undetected for too long. I abandoned fixed thresholds completely.
+  </p>
+  <p>
+    In my second attempt, I tried training a small 1D convolutional network over raw multi-channel windows. While it captured temporal trends well, the parameter count grew past 18 KB in float32, which felt excessive for a tiny environmental monitor alongside networking and sleep logic. In the third and final iteration, I engineered nine lightweight features over a 5-sample sliding window (current readings, 5-step deltas, rolling averages, and a temperature-gas interaction term) and fed them into a compact <code>9 -> 24 -> 12 -> 3</code> MLP. Quantizing that network to <code>int8</code> brought the entire model down to 696 bytes while keeping full classification performance.
+  </p>
 
   <!-- PAGE 2 -->
   <div class="page-break"></div>
   <h2>2. Sensing Pipeline</h2>
-  <h3>2.1 Hardware, Sensors, Communication, and Energy Budget</h3>
+  <h3>2.1 Hardware, Reading Model, Communication, and Power</h3>
   <p>
-    The hardware architecture (modeled in Wokwi <code>diagram.json</code>) centers on an <strong>ESP32 DevKitC v4</strong> connected to two complementary environmental sensors and local indicators:
-  </p>
-  <ul>
-    <li><strong>DHT22 (GPIO 15):</strong> Digital single-wire temperature and relative humidity sensor. Because DHT22 enforces a minimum 2-second sampling period, reading faster yields stale frames or checksum errors.</li>
-    <li><strong>MQ2 Gas Sensor (GPIO 34, 12-bit ADC):</strong> Analog chemiresistive gas sensor outputting a voltage proportional to combustible gas/smoke concentration. Three consecutive ADC reads (5 ms apart) are averaged per sample to attenuate electrical and quantization noise, then mapped linearly to 50 to 1000 ppm.</li>
-    <li><strong>Local Indicators &amp; Diagnostic Trigger:</strong> Red alert LED (GPIO 2), green status LED (GPIO 4), and a diagnostic pushbutton (GPIO 14) for injecting a controlled gas stress test during simulation.</li>
-  </ul>
-  <p>
-    <strong>Reading Model and Synchronization:</strong> The firmware uses active polling at 0.5 Hz (every 2000 ms), aligned with the slow physical dynamics of indoor thermal drift and gas diffusion (satisfying Nyquist criteria without wasting energy). A circular ring buffer of length <code>W = 5</code> aligns DHT22 and MQ2 readings onto a shared timeline. If a DHT22 read returns <code>NaN</code>, a zero-order hold reuses the last valid measurement so the inference pipeline remains synchronized.
+    The simulated circuit in <code>firmware/diagram.json</code> wires an ESP32 DevKitC v4 to two environmental sensors and three simple GPIO peripherals. A DHT22 sensor connects to <code>GPIO 15</code> over a digital single-wire line to provide temperature and relative humidity. An MQ2 gas sensor connects to <code>GPIO 34</code>, which feeds the ESP32 12-bit ADC. I chose to pair a digital sensor with an analog sensor because it mirrors real mixed-signal IoT designs where analog lines need extra care. In <code>sketch.ino</code>, <code>readFilteredGasPpm()</code> reads three ADC samples spaced 5 ms apart and averages them before mapping the raw 0 to 4095 count into an approximate 50 to 1000 ppm range. A green LED (<code>GPIO 4</code>) shows normal status, a red LED (<code>GPIO 2</code>) signals anomalies, and a pushbutton (<code>GPIO 14</code>) lets me inject a controlled gas spike during simulation.
   </p>
   <p>
-    <strong>Communication and Duty Cycling:</strong> Rather than streaming raw samples continuously, the node runs inference locally and emits structured JSON payloads formatted for MQTT publish-subscribe telemetry: anomaly states publish immediately to <code>aiot/env/node1/alerts</code>, while normal operation sends only a heartbeat every 5 cycles to <code>aiot/env/node1/telemetry</code>. After 10 active cycles, the ESP32 enters timer-driven light sleep (<code>esp_light_sleep_start</code> for 10 s), cutting average radio and CPU duty cycle. Assuming roughly 45 mA active draw (or 120 mA during brief Wi-Fi/MQTT bursts) and ~0.8 mA in light sleep, duty cycling extends battery operation substantially compared to continuous streaming.
+    For the reading model, the firmware polls both sensors every 2 seconds (0.5 Hz). I chose 0.5 Hz rather than faster polling for two practical reasons: the DHT22 hardware itself cannot refresh faster than once every 2 seconds without returning stale frames or errors, and indoor thermal drift or gas buildup changes over tens of seconds, so 0.5 Hz comfortably satisfies the Nyquist sampling requirement. A circular ring buffer of length <code>W = 5</code> aligns all readings onto one shared timeline. If the DHT22 occasionally returns <code>NaN</code>, a zero-order hold reuses the previous valid sample so the feature window stays intact.
+  </p>
+  <p>
+    Rather than flooding a broker with raw sensor streams, the node formats structured MQTT publish-subscribe JSON payloads and only transmits on demand. Anomalies (Thermal Drift or Gas Hazard) publish immediately to <code>aiot/env/node1/alerts</code>, whereas normal operation only sends a brief heartbeat every fifth cycle on <code>aiot/env/node1/telemetry</code>. After every 10 active cycles, the ESP32 enters timer-driven light sleep (<code>esp_light_sleep_start()</code> for 10 seconds). With active sensing/processing drawing roughly 45 mA (and brief Wi-Fi bursts up to 120 mA) versus under 1 mA in light sleep, this duty cycle cuts average energy consumption dramatically compared to an always-on streaming node.
   </p>
 
   <div class="figure">
-    <img src="assets/sensor_trace.png" alt="Sensor Trace" style="max-height: 250px;" />
-    <div class="caption">Figure 1: Simulated Room Session 0 showing DHT22 temperature/humidity and MQ2 gas readings with injected Thermal Drift (yellow) and Gas Hazard (red) episodes.</div>
+    <img src="assets/sensor_trace.png" alt="Sensor Trace" style="max-height: 245px;" />
+    <div class="caption">Figure 1: Session 0 time series showing DHT22 temperature/humidity and MQ2 gas readings across Normal, Thermal Drift (yellow), and Gas Hazard (red) episodes.</div>
   </div>
 
   <!-- PAGE 3 -->
   <div class="page-break"></div>
-  <h3>2.2 On-Device AI, Quantization, and Pareto Frontier</h3>
+  <h3>2.2 On-Device Model, Quantization, and Pareto Trade-offs</h3>
   <p>
-    The on-device task is a 3-class supervised classification problem predicting <em>Normal</em> (0), <em>Thermal Drift</em> (1), and <em>Gas Hazard</em> (2) from 9 standardized features computed over each 5-sample window: current temperature, humidity, gas ppm, 5-step temperature/humidity/gas deltas, 5-step rolling means for temperature and gas, and a temperature-gas interaction term.
+    The model solves a 3-class supervised classification problem: <em>Normal</em> (0), <em>Thermal Drift</em> (1), and <em>Gas Hazard</em> (2). Because adjacent 5-step sliding windows inside the same room trace overlap heavily, randomly shuffling all rows would leak near-identical windows into the test set and give an overly optimistic score. Following Chapter 2.3, I generated 8 independent room sessions with different baseline temperatures, humidities, and gas offsets, then used <code>GroupShuffleSplit</code> so 6 sessions (1,890 windows) formed the training set and 2 completely unseen sessions (630 windows) formed the test set.
   </p>
   <p>
-    <strong>Group-Aware Validation Strategy:</strong> Sliding windows from the same continuous room trace are strongly autocorrelated. Following Chapter 2.3, data was split by deployment session using <code>GroupShuffleSplit</code> (6 sessions = 1,890 training windows; 2 completely unseen rooms = 630 test windows) so no adjacent windows leaked between training and evaluation.
+    I trained the baseline <code>9 -> 24 -> 12 -> 3</code> MLP (540 weights and 39 biases = 579 parameters) in <code>float32</code> using Adam for 180 epochs (learning rate 0.012, batch size 64, L2 weight decay 1e-4). To fit the Pareto frontier of accuracy, latency, and size, I applied symmetric per-tensor <code>int8</code> quantization (weights clamped to <code>[-127, 127]</code>, <code>int32</code> biases, and calibrated activation scales). First, I tested plain Post-Training Quantization (PTQ). Then I ran Quantization-Aware Training (QAT) by fine-tuning for 90 epochs at learning rate 0.005 using Straight-Through Estimator (STE) fake quantization on weights and ReLU activations, finally exporting integer weights and exact <code>Q16</code> fixed-point shift multipliers (<code>M1_Q16</code>, <code>M2_Q16</code>) to <code>firmware/model_int8.h</code>.
   </p>
-  <p>
-    <strong>Optimization Settings and Parameters:</strong> The baseline <code>9 -> 24 -> 12 -> 3</code> ReLU MLP (540 weights, 39 biases) was trained in <code>float32</code> with Adam (180 epochs, lr = 0.012, batch size = 64, L2 = 1e-4). Two compression pipelines were evaluated:
-  </p>
-  <ul>
-    <li><strong>Post-Training Quantization (PTQ Int8):</strong> Symmetric per-tensor quantization scaling weights into <code>[-127, 127]</code> (<code>int8_t</code>) with <code>int32_t</code> biases and calibrated activation scales.</li>
-    <li><strong>Quantization-Aware Training (QAT Int8):</strong> Fine-tuned for 90 epochs (lr = 0.005) using Straight-Through Estimator (STE) fake quantization on weights and ReLU activations so parameters adapt to 8-bit rounding noise, then exported with exact <code>Q16</code> fixed-point shift multipliers (<code>M1_Q16</code>, <code>M2_Q16</code>) to <code>firmware/model_int8.h</code>.</li>
-  </ul>
 
   <table>
     <thead>
@@ -204,7 +193,7 @@
         <th>Model Variant</th>
         <th>Test Accuracy</th>
         <th>Macro F1</th>
-        <th>Memory Footprint</th>
+        <th>Weight + Bias Size</th>
         <th>Est. ESP32 Latency</th>
       </tr>
     </thead>
@@ -224,7 +213,7 @@
         <td>52 us (3.56x faster)</td>
       </tr>
       <tr>
-        <td><strong>QAT Int8 (Deployed)</strong></td>
+        <td><strong>QAT Int8 (Final)</strong></td>
         <td><strong>96.67%</strong></td>
         <td><strong>0.9552</strong></td>
         <td><strong>696 bytes (-69.9%)</strong></td>
@@ -233,57 +222,59 @@
     </tbody>
   </table>
 
+  <p>
+    As the table and Figure 2 show, PTQ reduced model size by 69.9% (from 2,316 bytes to 696 bytes) and cut estimated ESP32 latency from 185 us to 52 us with only a minor 0.16% dip in accuracy. Interestingly, QAT not only recovered that rounding loss but reached 96.67% accuracy on the unseen rooms, likely because quantization noise during fine-tuning acted as mild regularization against overfitting to the 6 training rooms.
+  </p>
+
   <div class="two-col">
     <div class="col-left figure">
       <img src="assets/pareto_frontier.png" alt="Pareto Frontier" />
-      <div class="caption">Figure 2: Pareto frontier showing QAT Int8 dominating on footprint and latency while improving unseen accuracy.</div>
+      <div class="caption">Figure 2: Accuracy versus size and ESP32 latency, showing QAT Int8 on the Pareto frontier.</div>
     </div>
     <div class="col-right figure">
       <img src="assets/confusion_matrix.png" alt="Confusion Matrix" />
-      <div class="caption">Figure 3: QAT Int8 confusion matrix on 630 unseen room test samples.</div>
+      <div class="caption">Figure 3: QAT Int8 confusion matrix across the 630 unseen test samples.</div>
     </div>
   </div>
 
   <!-- PAGE 4 -->
   <div class="page-break"></div>
   <h2>3. Self-Reflection</h2>
-  <h3>3.1 Prototype Limitations and Future Improvements</h3>
+  <h3>3.1 Limitations and What I Would Improve Next</h3>
   <p>
-    While the Wokwi prototype validates end-to-end sensing, integer inference, and alert signaling, three realistic limitations remain before physical field deployment:
-  </p>
-  <ul>
-    <li><strong>Simulated Sensor Physics:</strong> Real MQ2 sensors require a 24 to 48 hour heater burn-in and exhibit cross-sensitivity to ambient humidity and sensor aging drift. Synthetic room traces capture noise and baseline variation, but physical calibration curves against reference gas concentrations are necessary for production accuracy.</li>
-    <li><strong>Network Execution in Simulation:</strong> In the standalone Wokwi hardware test, MQTT payloads are emitted over UART Serial JSON rather than over an active TLS-secured Wi-Fi broker connection, meaning true radio TX peak current (up to 240 mA on ESP32) was modeled analytically rather than measured on an oscilloscope.</li>
-    <li><strong>Future Improvements:</strong> Deploying on physical ESP32 hardware with INA219 current logging, adding exponential moving baseline normalization to compensate for long-term MQ2 drift, and enabling federated threshold calibration across rooms would significantly strengthen long-term robustness.</li>
-  </ul>
-
-  <h3>3.2 Course Concept Deep Dive: Pareto-Optimal Edge Optimization</h3>
-  <p>
-    A central concept from Chapter 2.5 is <strong>AI on the Edge and the Pareto Frontier</strong>. Unlike cloud machine learning, where maximizing predictive accuracy is the primary goal, embedded AIoT systems are bounded by tight Flash, SRAM, latency, and battery energy envelopes. A model sits on the Pareto frontier when no other solution improves one objective (such as accuracy) without degrading another (such as size or latency).
+    Building and testing this prototype in Wokwi highlighted several clear gaps between a clean simulation and a physical deployment. First, real MQ2 gas sensors require a long resistive heater warm-up period and suffer from cross-sensitivity to humidity changes as well as long-term baseline drift. My synthetic sessions vary ambient baselines across rooms, but real hardware would need empirical calibration curves against known gas concentrations. Second, in the standalone Wokwi environment, the MQTT messages are printed as JSON over serial UART rather than transmitted over a live TLS-encrypted Wi-Fi broker, so peak radio TX current draw was estimated rather than measured with a power analyzer.
   </p>
   <p>
-    Applying this concept reshaped the entire prototype. Rather than shrinking a deep network blindly, I combined domain-informed window features with 8-bit integer quantization. Comparing PTQ against QAT revealed a subtle insight: PTQ introduced a small precision drop (95.40% to 95.24%), whereas QAT acted as implicit regularization during fine-tuning and achieved 96.67% accuracy on unseen rooms while shrinking weights 3.33x (2,316 B to 696 B) and replacing slow software/FPU floats with integer MAC instructions.
+    If I continued developing this device onto physical hardware, my next steps would be logging actual current profiles with an INA219 sensor across active, Wi-Fi TX, and deep-sleep states, adding a slow adaptive baseline estimator so the node tracks gradual sensor aging, and running federated threshold calibration if multiple nodes were installed across a building.
   </p>
 
-  <h3>3.3 Evolution of AIoT Understanding</h3>
+  <h3>3.2 Course Concept Reflection: The Pareto Frontier in Edge AI</h3>
   <p>
-    Before this course, I viewed IoT hardware and machine learning as separate pipelines where sensors merely forwarded data to a Python model. Building this project taught me that sensing frequency, ADC noise filtering, window synchronization, duty cycling, validation splits, and integer arithmetic are tightly coupled. Designing for AIoT means co-designing the physical sensing loop and the quantized model together so the final system remains accurate, fast, and energy-efficient under real-world constraints.
+    The course concept that shaped my design the most is <strong>AI on the Edge and the Pareto Frontier</strong> from Chapter 2.5. In conventional machine learning classes, I was used to chasing the highest validation accuracy almost regardless of parameter count. In embedded AIoT, memory, latency, and battery energy are hard constraints alongside accuracy. A model is Pareto-optimal when you cannot improve one metric without paying a cost in another.
+  </p>
+  <p>
+    Working through PTQ and QAT made that trade-off concrete for me. Looking only at Float32 vs. PTQ, you see the classic trade-off: 3.33x smaller size and 3.56x faster execution at the cost of a small drop from 95.40% to 95.24% accuracy. Adding QAT shifted the model forward so it dominated the baseline on all three axes at once. Just as importantly, pairing the <code>int8</code> model with group-aware splitting prevented me from fooling myself with leaked time-series windows during validation.
+  </p>
+
+  <h3>3.3 How My View of AIoT Changed</h3>
+  <p>
+    Before taking this course, I tended to think of IoT and AI as two separate worlds: a microcontroller collects numbers, and a Python script somewhere else runs a model. Implementing this project end to end changed that perspective. Sampling rates, ADC averaging, missing-frame recovery, window alignment, group-aware splits, and fixed-point integer scaling all depend on each other. Good AIoT engineering means designing the sensing loop and the quantized model together as one system.
   </p>
 
   <!-- PAGE 5 -->
   <div class="page-break"></div>
-  <h2>4. Reproducibility and Experimental Setup</h2>
+  <h2>4. Reproducibility and Verification</h2>
   <p>
-    All quantitative metrics, plots, and firmware headers in this report are deterministically reproducible from the accompanying GitHub repository using Python 3.12 and standard scientific libraries (<code>numpy</code>, <code>scikit-learn</code>, <code>matplotlib</code>):
+    Everything reported in this document can be reproduced from scratch using the accompanying GitHub repository and Python 3.12:
   </p>
   <ul>
-    <li><code>scripts/run_pipeline.py</code> generates the 8-session dataset (fixed random seed <code>42</code>), performs group-aware train/test splitting, trains the Float32 baseline, runs PTQ and QAT Int8 evaluation, exports <code>firmware/model_fp32.h</code> and <code>firmware/model_int8.h</code>, and writes <code>artifacts/metrics.json</code> alongside Figures 1, 2, and 3.</li>
-    <li><code>scripts/verify_firmware_math.py</code> parses the exported C integer arrays and <code>Q16</code> shift multipliers directly from <code>firmware/model_int8.h</code> and confirms identical <code>96.67%</code> accuracy across all 630 unseen test windows.</li>
-    <li><code>firmware/sketch.ino</code> and <code>firmware/diagram.json</code> define the complete Wokwi ESP32 simulation circuit and embedded inference firmware, including DHT22 NaN zero-order hold recovery, 3-sample MQ2 ADC filtering, watchdog protection, and light-sleep duty cycling.</li>
+    <li>Running <code>python scripts/run_pipeline.py</code> deterministically builds the 8-session dataset (seed <code>42</code>), splits sessions with <code>GroupShuffleSplit</code>, trains Float32, PTQ, and QAT models, saves all numbers to <code>artifacts/metrics.json</code>, plots Figures 1 to 3, and generates <code>firmware/model_fp32.h</code> and <code>firmware/model_int8.h</code>.</li>
+    <li>Running <code>python scripts/verify_firmware_math.py</code> parses the actual <code>int8_t</code> weights, <code>int32_t</code> biases, and <code>Q16</code> integer shift multipliers from <code>firmware/model_int8.h</code> and verifies that pure integer inference matches the exact 96.67% accuracy across all 630 unseen test windows.</li>
+    <li>Opening <code>firmware/sketch.ino</code>, <code>firmware/diagram.json</code>, <code>firmware/libraries.txt</code>, and <code>firmware/model_int8.h</code> in Wokwi runs the full ESP32 simulation with interactive DHT22 sliders, the GPIO 14 stress-test button, status LEDs, and serial MQTT JSON output.</li>
   </ul>
 
-  <div class="callout">
-    <strong>Verified On-Device Parity:</strong> Running <code>python scripts/verify_firmware_math.py</code> confirms exact agreement between the Python quantized evaluation and the integer <code>int8_t</code> / <code>int32_t</code> arithmetic implemented in <code>firmware/sketch.ino</code>.
+  <div class="note-box">
+    <strong>Verification Check:</strong> <code>python scripts/verify_firmware_math.py</code> confirmed <code>0.9667</code> accuracy on the 630 unseen test samples using the exported <code>Q16</code> integer header parameters.
   </div>
 
   <h2>5. AI Tools Disclosure</h2>
@@ -305,7 +296,7 @@
       </tr>
       <tr>
         <td>Purpose</td>
-        <td>All source code, simulation schematics, experimental evaluations, written analysis, and demonstration materials were authored directly without generative AI assistance.</td>
+        <td>All code, Wokwi schematic files, evaluation scripts, written report text, and demonstration video were created directly without generative AI tools.</td>
       </tr>
     </tbody>
   </table>
